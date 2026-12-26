@@ -16,10 +16,10 @@ interface ServiceProbe {
 }
 
 const TARGETS: Array<Omit<ServiceProbe, 'status' | 'latencyMs' | 'detail'>> = [
-  { id: 'go', name: 'Go API Gateway', stack: 'Go 1.22 (Chi, WS, pgx)', url: `${GO_API_URL}/health`, portLabel: ':8080' },
-  { id: 'flask', name: 'Flask AI & ONNX API', stack: 'Python 3.12 (Flask, ONNX, CV)', url: `${FLASK_API_URL}/health`, portLabel: ':5001' },
-  { id: 'node', name: 'Express Telemetry Proxy', stack: 'Node.js (Express, Redis/SSE)', url: `${NODE_API_URL}/health`, portLabel: ':4000' },
-  { id: 'django', name: 'Django Squad Portal', stack: 'Django (PostgreSQL/SQLite ORM)', url: `${DJANGO_API_URL}/health`, portLabel: ':8000' },
+  { id: 'go', name: 'Go API Gateway', stack: 'Go 1.27 • Chi • WS • pgx', url: `${GO_API_URL}/health`, portLabel: ':8080' },
+  { id: 'flask', name: 'Flask AI & ONNX', stack: 'Python 3.12 • ONNX • CV', url: `${FLASK_API_URL}/health`, portLabel: ':5001' },
+  { id: 'node', name: 'Express Telemetry', stack: 'Node.js • Redis/SSE', url: `${NODE_API_URL}/health`, portLabel: ':4000' },
+  { id: 'django', name: 'Django Squad Admin', stack: 'Django ORM • Postgres/SQLite', url: `${DJANGO_API_URL}/health`, portLabel: ':8000' },
 ];
 
 async function probeService(target: (typeof TARGETS)[number]): Promise<ServiceProbe> {
@@ -50,8 +50,8 @@ export const ServicesHealthPulse: React.FC = () => {
   const [services, setServices] = useState<ServiceProbe[]>(
     TARGETS.map((t) => ({ ...t, status: 'CHECKING', latencyMs: null, detail: 'probing...' }))
   );
-  const [checking, setChecking] = useState<boolean>(false);
-  const [lastChecked, setLastChecked] = useState<string>('');
+  const [checking, setChecking] = useState(false);
+  const [lastChecked, setLastChecked] = useState('');
 
   const runProbes = useCallback(async () => {
     setChecking(true);
@@ -68,95 +68,104 @@ export const ServicesHealthPulse: React.FC = () => {
   }, [runProbes]);
 
   const onlineCount = services.filter((s) => s.status === 'ONLINE').length;
+  const pct = (onlineCount / services.length) * 100;
 
   return (
-    <div style={{
-      background: 'rgba(15, 23, 42, 0.85)',
-      backdropFilter: 'blur(12px)',
-      border: `1px solid ${onlineCount > 0 ? 'rgba(34, 197, 94, 0.35)' : 'rgba(248, 113, 113, 0.35)'}`,
-      borderRadius: '16px',
-      padding: '24px',
-      color: '#fff',
-      boxShadow: '0 10px 30px rgba(0, 0, 0, 0.4)'
-    }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px', flexWrap: 'wrap', gap: '12px' }}>
+    <div className="ds-card" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+      <div className="ds-card-header" style={{ marginBottom: 0, flexWrap: 'wrap' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <Activity size={22} color="#4ade80" />
+          <span
+            style={{
+              width: '36px',
+              height: '36px',
+              borderRadius: '10px',
+              display: 'grid',
+              placeItems: 'center',
+              background: onlineCount > 0 ? 'var(--ds-emerald-soft)' : 'var(--ds-crimson-soft)',
+              border: `1px solid ${onlineCount > 0 ? 'var(--ds-border-active)' : 'rgba(244,63,94,0.35)'}`,
+              color: onlineCount > 0 ? 'var(--ds-emerald)' : 'var(--ds-crimson)',
+            }}
+          >
+            <Activity size={18} />
+          </span>
           <div>
-            <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 600 }}>
-              Live Microservice Health Probes
-            </h3>
-            <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
-              {lastChecked ? `Last checked ${lastChecked}` : 'Probing configured endpoints...'}
+            <h3 className="ds-card-title" style={{ margin: 0 }}>Live Microservice Health Probes</h3>
+            <span style={{ fontSize: '11.5px', color: 'var(--ds-text-muted)' }}>
+              {lastChecked ? `Last checked ${lastChecked} • Auto-refresh 15s` : 'Probing configured endpoints...'}
             </span>
           </div>
         </div>
+
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <span style={{
-            fontSize: '0.75rem',
-            padding: '4px 10px',
-            borderRadius: '20px',
-            background: onlineCount === services.length ? 'rgba(34, 197, 94, 0.2)' : 'rgba(250, 204, 21, 0.15)',
-            color: onlineCount === services.length ? '#4ade80' : '#facc15',
-            fontWeight: 600
-          }}>
-            {onlineCount}/{services.length} ONLINE
-          </span>
-          <button
-            onClick={runProbes}
-            disabled={checking}
+          <span
+            className="ds-tabular"
             style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              padding: '6px 12px',
-              borderRadius: '8px',
-              border: '1px solid rgba(255,255,255,0.15)',
-              background: 'rgba(255,255,255,0.06)',
-              color: '#fff',
-              cursor: checking ? 'wait' : 'pointer',
-              fontSize: '0.75rem',
-              fontWeight: 600
+              fontSize: '11px',
+              padding: '4px 10px',
+              borderRadius: '999px',
+              background: onlineCount === services.length ? 'var(--ds-emerald-soft)' : 'var(--ds-amber-soft)',
+              color: onlineCount === services.length ? 'var(--ds-emerald)' : 'var(--ds-amber)',
+              fontWeight: 700,
+              border: '1px solid var(--ds-border)',
             }}
           >
-            <RefreshCw size={13} /> {checking ? 'Checking...' : 'Refresh'}
+            {onlineCount}/{services.length} ONLINE
+          </span>
+          <button onClick={runProbes} disabled={checking} className="ds-icon-btn">
+            <RefreshCw size={13} color="var(--ds-cyan)" />
+            {checking ? 'Probing...' : 'Refresh'}
           </button>
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '14px' }}>
+      {/* Cluster Availability Bar */}
+      <div style={{ width: '100%', height: '6px', borderRadius: '999px', background: 'rgba(255,255,255,0.06)', overflow: 'hidden' }}>
+        <div
+          style={{
+            width: `${pct}%`,
+            height: '100%',
+            background: pct === 100 ? 'var(--ds-emerald)' : pct > 0 ? 'var(--ds-amber)' : 'var(--ds-crimson)',
+            transition: 'width 0.35s ease',
+          }}
+        />
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(225px, 1fr))', gap: '12px' }}>
         {services.map((svc) => {
           const isOnline = svc.status === 'ONLINE';
           const isChecking = svc.status === 'CHECKING';
-          const badgeColor = isOnline ? '#4ade80' : isChecking ? '#38bdf8' : '#f87171';
+          const color = isOnline ? 'var(--ds-emerald)' : isChecking ? 'var(--ds-cyan)' : 'var(--ds-crimson)';
           return (
-            <div key={svc.id} style={{
-              background: 'rgba(30, 41, 59, 0.65)',
-              border: `1px solid ${isOnline ? 'rgba(74, 222, 128, 0.25)' : 'rgba(148, 163, 184, 0.18)'}`,
-              borderRadius: '12px',
-              padding: '14px'
-            }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontWeight: 700, fontSize: '0.9rem' }}>
-                  <Server size={15} color={badgeColor} /> {svc.name}
+            <div
+              key={svc.id}
+              style={{
+                background: 'var(--ds-surface-elevated)',
+                border: `1px solid ${isOnline ? 'rgba(16,232,130,0.28)' : 'var(--ds-border)'}`,
+                borderRadius: '12px',
+                padding: '14px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '8px',
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '7px', fontWeight: 700, fontSize: '13px' }}>
+                  <Server size={14} color={color} /> {svc.name}
                 </span>
-                <span style={{ fontSize: '0.7rem', color: '#94a3b8' }}>{svc.portLabel}</span>
+                <span className="ds-tabular" style={{ fontSize: '11px', color: 'var(--ds-text-muted)' }}>
+                  {svc.portLabel}
+                </span>
               </div>
-              <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginBottom: '10px' }}>{svc.stack}</div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.75rem' }}>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', color: badgeColor, fontWeight: 700 }}>
-                  {isOnline ? <CheckCircle2 size={14} /> : isChecking ? <Clock size={14} /> : <XCircle size={14} />}
+              <div style={{ fontSize: '11px', color: 'var(--ds-text-secondary)' }}>{svc.stack}</div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '6px', borderTop: '1px solid var(--ds-border)' }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', color, fontSize: '11px', fontWeight: 700 }}>
+                  {isOnline ? <CheckCircle2 size={13} /> : isChecking ? <Clock size={13} /> : <XCircle size={13} />}
                   {svc.status}
                 </span>
-                <span style={{ color: '#e2e8f0' }}>
+                <span className="ds-tabular" style={{ fontSize: '11px', color: 'var(--ds-text)' }}>
                   {svc.latencyMs !== null ? `${svc.latencyMs} ms` : svc.detail}
                 </span>
               </div>
-              {isOnline && (
-                <div style={{ marginTop: '6px', fontSize: '0.7rem', color: '#94a3b8' }}>
-                  {svc.detail}
-                </div>
-              )}
             </div>
           );
         })}

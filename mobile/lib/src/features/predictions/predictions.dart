@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../theme/app_theme.dart';
 import '../../widgets/prediction_card.dart';
 
 class PredictionsScreen extends StatefulWidget {
@@ -31,34 +32,47 @@ class _PredictionsScreenState extends State<PredictionsScreen> {
           homeProb: homeProb / sum,
           drawProb: drawProb / sum,
           awayProb: awayProb / sum,
-          source: 'interactive simulator',
+          source: 'what-if simulator',
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 16),
         Container(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
-            color: const Color(0xFF121826),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: Colors.white12),
+            color: DeepStreamColors.card,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: DeepStreamColors.border),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Home Expected Goals (xG): ${_homeXg.toStringAsFixed(2)}'),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Home Expected Goals (xG): ${_homeXg.toStringAsFixed(2)}',
+                    style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                  ),
+                ],
+              ),
               Slider(
                 value: _homeXg,
                 min: 0.2,
                 max: 3.5,
-                activeColor: const Color(0xFF00FF87),
+                activeColor: DeepStreamColors.emerald,
+                inactiveColor: Colors.white12,
                 onChanged: (v) => setState(() => _homeXg = v),
               ),
-              const SizedBox(height: 10),
-              Text('Away Expected Goals (xG): ${_awayXg.toStringAsFixed(2)}'),
+              const SizedBox(height: 8),
+              Text(
+                'Away Expected Goals (xG): ${_awayXg.toStringAsFixed(2)}',
+                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+              ),
               Slider(
                 value: _awayXg,
                 min: 0.2,
                 max: 3.5,
-                activeColor: const Color(0xFF8A2BE2),
+                activeColor: DeepStreamColors.violet,
+                inactiveColor: Colors.white12,
                 onChanged: (v) => setState(() => _awayXg = v),
               ),
             ],

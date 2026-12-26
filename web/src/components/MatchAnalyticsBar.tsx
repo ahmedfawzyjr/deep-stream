@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from 'react';
-import { Flame, Zap } from 'lucide-react';
+import { Zap, MapPin } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 interface MatchAnalyticsBarProps {
@@ -33,8 +33,8 @@ export default function MatchAnalyticsBar({
   lossProb = 0.24,
   homeTeam = 'ARGENTINA',
   awayTeam = 'SPAIN',
-  homeFlag = '\u{1F1E6}\u{1F1F7}',
-  awayFlag = '\u{1F1EA}\u{1F1F8}',
+  homeFlag = '🇦🇷',
+  awayFlag = '🇪🇸',
   homeLogo,
   awayLogo,
   venueName,
@@ -46,14 +46,18 @@ export default function MatchAnalyticsBar({
     if (scoreHome !== prevScore.home || scoreAway !== prevScore.away) {
       setGoalFlash(true);
       setPrevScore({ home: scoreHome, away: scoreAway });
-      const t = setTimeout(() => setGoalFlash(false), 2800);
+      const t = setTimeout(() => setGoalFlash(false), 2600);
       return () => clearTimeout(t);
     }
-  }, [scoreHome, scoreAway]);
+  }, [scoreHome, scoreAway, prevScore.home, prevScore.away]);
+
+  const total = Math.max(0.001, winProb + drawProb + lossProb);
+  const hPct = (winProb / total) * 100;
+  const dPct = (drawProb / total) * 100;
+  const aPct = (lossProb / total) * 100;
 
   return (
-    <div className="match-analytics-bar" style={{ position: 'relative', overflow: 'hidden' }}>
-      {/* Goal Flash overlay */}
+    <div className="match-analytics-bar">
       <AnimatePresence>
         {goalFlash && (
           <motion.div
@@ -62,81 +66,156 @@ export default function MatchAnalyticsBar({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.25 }}
             style={{
-              position: 'absolute', inset: 0,
-              background: 'linear-gradient(135deg, rgba(0,255,135,0.18), rgba(251,191,36,0.12))',
-              borderRadius: '14px', pointerEvents: 'none', zIndex: 1,
+              position: 'absolute',
+              inset: 0,
+              background: 'linear-gradient(120deg, rgba(16,232,130,0.18), rgba(245,158,11,0.14))',
+              pointerEvents: 'none',
+              zIndex: 1,
             }}
           />
         )}
       </AnimatePresence>
 
-      {/* Left: Home team */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
-        {homeLogo ? (
-          <img src={homeLogo} alt={homeTeam} style={{ width: '28px', height: '28px', objectFit: 'contain' }} />
-        ) : (
-          <span style={{ fontSize: '20px' }}>{homeFlag}</span>
-        )}
-        <div>
-          <div style={{ fontSize: '12px', color: 'var(--text-primary)', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-            {homeTeam}
+      <div className="match-analytics-main" style={{ position: 'relative', zIndex: 2 }}>
+        {/* Home Team */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
+          <div
+            style={{
+              width: '40px',
+              height: '40px',
+              borderRadius: '10px',
+              background: 'rgba(255,255,255,0.04)',
+              border: '1px solid var(--ds-border)',
+              display: 'grid',
+              placeItems: 'center',
+              flexShrink: 0,
+            }}
+          >
+            {homeLogo ? (
+              <img src={homeLogo} alt={homeTeam} style={{ width: '28px', height: '28px', objectFit: 'contain' }} />
+            ) : (
+              <span style={{ fontSize: '20px' }}>{homeFlag}</span>
+            )}
           </div>
-          <div style={{ fontSize: '11px', color: 'var(--color-blue)', fontWeight: 800 }}>
-            {(winProb * 100).toFixed(0)}% win
+          <div style={{ minWidth: 0 }}>
+            <div
+              style={{
+                fontFamily: 'var(--ds-font-display)',
+                fontSize: '14px',
+                fontWeight: 700,
+                color: 'var(--ds-text)',
+                whiteSpace: 'nowrap',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+              }}
+            >
+              {homeTeam}
+            </div>
+            <div className="ds-tabular" style={{ fontSize: '11.5px', color: 'var(--ds-emerald)', fontWeight: 700 }}>
+              {hPct.toFixed(1)}% WIN
+            </div>
+          </div>
+        </div>
+
+        {/* Center Broadcast Scoreboard */}
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', justifyContent: 'center' }}>
+            <span className="ds-live-pill">
+              <span className="pulse-live" />
+              <span className="ds-tabular">{minute}&rsquo;</span>
+            </span>
+            {venueName && (
+              <span
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                  fontSize: '11px',
+                  color: 'var(--ds-text-muted)',
+                }}
+              >
+                <MapPin size={11} /> {venueName}
+              </span>
+            )}
+          </div>
+
+          <motion.div
+            className="match-score-display"
+            animate={goalFlash ? { scale: [1, 1.12, 1] } : {}}
+            transition={{ duration: 0.55 }}
+            style={{ color: goalFlash ? 'var(--ds-amber)' : 'var(--ds-text)' }}
+          >
+            {scoreHome} <span style={{ color: 'var(--ds-text-muted)', fontWeight: 500 }}>:</span> {scoreAway}
+          </motion.div>
+
+          <div className="match-xg-badge">
+            <Zap size={11} color="var(--ds-amber)" />
+            xG {xgHome.toFixed(2)} — {xgAway.toFixed(2)}
+          </div>
+        </div>
+
+        {/* Away Team */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', justifyContent: 'flex-end', minWidth: 0 }}>
+          <div style={{ textAlign: 'right', minWidth: 0 }}>
+            <div
+              style={{
+                fontFamily: 'var(--ds-font-display)',
+                fontSize: '14px',
+                fontWeight: 700,
+                color: 'var(--ds-text)',
+                whiteSpace: 'nowrap',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+              }}
+            >
+              {awayTeam}
+            </div>
+            <div className="ds-tabular" style={{ fontSize: '11.5px', color: 'var(--ds-violet)', fontWeight: 700 }}>
+              {aPct.toFixed(1)}% WIN
+            </div>
+          </div>
+          <div
+            style={{
+              width: '40px',
+              height: '40px',
+              borderRadius: '10px',
+              background: 'rgba(255,255,255,0.04)',
+              border: '1px solid var(--ds-border)',
+              display: 'grid',
+              placeItems: 'center',
+              flexShrink: 0,
+            }}
+          >
+            {awayLogo ? (
+              <img src={awayLogo} alt={awayTeam} style={{ width: '28px', height: '28px', objectFit: 'contain' }} />
+            ) : (
+              <span style={{ fontSize: '20px' }}>{awayFlag}</span>
+            )}
           </div>
         </div>
       </div>
 
-      {/* Center: Score + Minute */}
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px', position: 'relative', zIndex: 2 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <span className="pulse-live" />
-          <span style={{ fontSize: '12px', color: 'var(--color-pink)', fontWeight: 800, letterSpacing: '1px' }}>
-            LIVE {minute}'
-          </span>
-          {venueName && <span style={{ fontSize: '10px', color: 'var(--text-muted)' }}>• {venueName}</span>}
+      {/* 3-Way Segmented Probability Ribbon */}
+      <div style={{ position: 'relative', zIndex: 2, display: 'flex', flexDirection: 'column', gap: '5px' }}>
+        <div className="ds-prob-ribbon" aria-label="Win draw away probability breakdown">
+          <div style={{ width: `${hPct}%`, background: 'var(--ds-emerald)', transition: 'width 0.4s ease' }} />
+          <div style={{ width: `${dPct}%`, background: 'var(--ds-cyan)', transition: 'width 0.4s ease' }} />
+          <div style={{ width: `${aPct}%`, background: 'var(--ds-violet)', transition: 'width 0.4s ease' }} />
         </div>
-        <motion.div
-          className="match-score-display"
-          animate={goalFlash ? { scale: [1, 1.15, 1] } : {}}
-          transition={{ duration: 0.6 }}
-          style={{ color: goalFlash ? 'var(--color-gold)' : 'var(--text-primary)', transition: 'color 0.3s' }}
+        <div
+          className="ds-tabular"
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            fontSize: '10px',
+            color: 'var(--ds-text-muted)',
+            fontWeight: 600,
+          }}
         >
-          {scoreHome} – {scoreAway}
-        </motion.div>
-        <div className="match-xg-badge">
-          <Zap size={11} color="var(--color-gold)" />
-          xG {xgHome.toFixed(2)} — {xgAway.toFixed(2)}
+          <span>HOME {hPct.toFixed(1)}%</span>
+          <span>DRAW {dPct.toFixed(1)}%</span>
+          <span>AWAY {aPct.toFixed(1)}%</span>
         </div>
-      </div>
-
-      {/* Right: Away team */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', justifyContent: 'flex-end', minWidth: 0 }}>
-        <div style={{ textAlign: 'right' }}>
-          <div style={{ fontSize: '12px', color: 'var(--text-primary)', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-            {awayTeam}
-          </div>
-          <div style={{ fontSize: '11px', color: 'var(--color-purple)', fontWeight: 800 }}>
-            {(lossProb * 100).toFixed(0)}% win
-          </div>
-        </div>
-        {awayLogo ? (
-          <img src={awayLogo} alt={awayTeam} style={{ width: '28px', height: '28px', objectFit: 'contain' }} />
-        ) : (
-          <span style={{ fontSize: '20px' }}>{awayFlag}</span>
-        )}
-      </div>
-
-      {/* Win probability bar */}
-      <div style={{
-        position: 'absolute', bottom: 0, left: '28px', right: '28px', height: '3px',
-        background: 'rgba(255,255,255,0.05)', borderRadius: '2px', overflow: 'hidden', zIndex: 2,
-      }}>
-        <motion.div
-          animate={{ width: `${winProb * 100}%` }}
-          transition={{ duration: 0.5, ease: 'easeOut' }}
-          style={{ height: '100%', background: 'linear-gradient(90deg, var(--color-blue), var(--color-green))', borderRadius: '2px' }}
-        />
       </div>
     </div>
   );

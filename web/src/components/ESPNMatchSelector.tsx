@@ -1,8 +1,7 @@
 "use client";
 
 import React from 'react';
-import { RefreshCw, Flame, Globe, ChevronDown, Check, Shield } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { RefreshCw, Radio } from 'lucide-react';
 import { ESPNMatch, LEAGUES } from '../services/espnApi';
 
 interface ESPNMatchSelectorProps {
@@ -22,199 +21,155 @@ export default function ESPNMatchSelector({
   onRefresh,
   selectedLeague,
   onSelectLeague,
-  loading
+  loading,
 }: ESPNMatchSelectorProps) {
-  const [isOpen, setIsOpen] = React.useState(false);
-
   return (
-    <div className="glass-panel" style={{ padding: '16px 24px', display: 'flex', flexDirection: 'column', gap: '14px', border: '1px solid rgba(0, 255, 135, 0.2)' }}>
-      {/* Top Controls Row */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
-        
-        {/* Left: Section Title & Live Status */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <div style={{ padding: '8px 12px', borderRadius: '8px', background: 'rgba(0, 255, 135, 0.1)', border: '1px solid rgba(0, 255, 135, 0.3)', display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <span className="pulse-live" />
-            <span style={{ fontSize: '12px', fontWeight: 800, color: 'var(--color-green)', letterSpacing: '0.5px' }}>
-              REAL-TIME ESPN STREAM
-            </span>
-          </div>
+    <div className="ds-card" style={{ padding: '14px 18px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+      {/* Top Filter Row */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, flex: 1 }}>
+          <span
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '4px 10px',
+              borderRadius: '999px',
+              background: 'var(--ds-emerald-soft)',
+              border: '1px solid var(--ds-border-active)',
+              color: 'var(--ds-emerald)',
+              fontSize: '10.5px',
+              fontWeight: 700,
+              letterSpacing: '0.06em',
+              textTransform: 'uppercase',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            <Radio size={12} /> ESPN Feed
+          </span>
 
-          {/* League Filter Pills */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', overflowX: 'auto', paddingBottom: '2px' }}>
-            {LEAGUES.map((l) => (
-              <button
-                key={l.id}
-                onClick={() => onSelectLeague(l.id)}
-                style={{
-                  padding: '5px 12px',
-                  borderRadius: '16px',
-                  fontSize: '11px',
-                  fontWeight: 700,
-                  border: selectedLeague === l.id ? '1px solid var(--color-green)' : '1px solid rgba(255,255,255,0.08)',
-                  background: selectedLeague === l.id ? 'rgba(0, 255, 135, 0.15)' : 'rgba(255,255,255,0.02)',
-                  color: selectedLeague === l.id ? '#FFFFFF' : 'var(--text-secondary)',
-                  cursor: 'pointer',
-                  transition: 'all 0.2s ease',
-                  whiteSpace: 'nowrap'
-                }}
-              >
-                {l.name}
-              </button>
-            ))}
+            {LEAGUES.map((l) => {
+              const active = selectedLeague === l.id;
+              return (
+                <button
+                  key={l.id}
+                  onClick={() => onSelectLeague(l.id)}
+                  style={{
+                    padding: '5px 11px',
+                    borderRadius: '999px',
+                    fontSize: '11.5px',
+                    fontWeight: 600,
+                    fontFamily: 'var(--ds-font-sans)',
+                    border: active ? '1px solid var(--ds-border-active)' : '1px solid var(--ds-border)',
+                    background: active ? 'var(--ds-emerald-soft)' : 'rgba(255,255,255,0.02)',
+                    color: active ? 'var(--ds-emerald)' : 'var(--ds-text-secondary)',
+                    cursor: 'pointer',
+                    whiteSpace: 'nowrap',
+                    transition: 'all 0.15s ease',
+                  }}
+                >
+                  {l.name}
+                </button>
+              );
+            })}
           </div>
         </div>
 
-        {/* Right: Refresh button */}
-        <button
-          onClick={onRefresh}
-          disabled={loading}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '6px',
-            padding: '7px 14px',
-            borderRadius: '8px',
-            fontSize: '12px',
-            fontWeight: 700,
-            background: 'rgba(255, 255, 255, 0.05)',
-            border: '1px solid rgba(255, 255, 255, 0.1)',
-            color: 'var(--text-primary)',
-            cursor: 'pointer',
-            transition: 'all 0.2s ease'
-          }}
-          title="Fetch latest ESPN scores"
-        >
-          <RefreshCw size={14} className={loading ? 'animate-spin' : ''} style={{ color: 'var(--color-green)' }} />
-          {loading ? 'Fetching ESPN...' : 'Sync Live Data'}
+        <button onClick={onRefresh} disabled={loading} className="ds-icon-btn" title="Fetch latest ESPN scores">
+          <RefreshCw size={13} color="var(--ds-emerald)" />
+          {loading ? 'Syncing...' : 'Sync Live'}
         </button>
       </div>
 
-      {/* Main Match Switcher Dropdown / Cards */}
-      <div style={{ position: 'relative' }}>
-        <button
-          onClick={() => setIsOpen(!isOpen)}
-          style={{
-            width: '100%',
-            padding: '12px 18px',
-            borderRadius: '12px',
-            background: 'rgba(0, 0, 0, 0.3)',
-            border: '1px solid rgba(255, 255, 255, 0.12)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            cursor: 'pointer',
-            textAlign: 'left'
-          }}
-        >
-          {selectedMatch ? (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flex: 1, minWidth: 0 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                {selectedMatch.homeTeam.logo ? (
-                  <img src={selectedMatch.homeTeam.logo} alt="" style={{ width: 26, height: 26, objectFit: 'contain' }} />
-                ) : (
-                  <span>{selectedMatch.homeTeam.flagEmoji}</span>
-                )}
-                <span style={{ fontWeight: 800, fontSize: '15px' }}>{selectedMatch.homeTeam.displayName}</span>
-              </div>
-
-              <div style={{ padding: '3px 10px', borderRadius: '6px', background: 'rgba(0,255,135,0.15)', border: '1px solid rgba(0,255,135,0.3)', color: 'var(--color-green)', fontWeight: 800, fontSize: '14px' }}>
-                {selectedMatch.homeTeam.score} - {selectedMatch.awayTeam.score}
-              </div>
-
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <span style={{ fontWeight: 800, fontSize: '15px' }}>{selectedMatch.awayTeam.displayName}</span>
-                {selectedMatch.awayTeam.logo ? (
-                  <img src={selectedMatch.awayTeam.logo} alt="" style={{ width: 26, height: 26, objectFit: 'contain' }} />
-                ) : (
-                  <span>{selectedMatch.awayTeam.flagEmoji}</span>
-                )}
-              </div>
-
-              <span style={{ fontSize: '12px', color: 'var(--text-muted)', marginLeft: 'auto', marginRight: '12px', fontWeight: 600 }}>
-                {selectedMatch.leagueName} • {selectedMatch.venueName} ({selectedMatch.statusDetail})
-              </span>
-            </div>
-          ) : (
-            <span style={{ color: 'var(--text-muted)' }}>Select ESPN Match...</span>
-          )}
-
-          <ChevronDown size={18} style={{ transform: isOpen ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.2s' }} />
-        </button>
-
-        {/* Dropdown Menu */}
-        <AnimatePresence>
-          {isOpen && (
-            <motion.div
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 8 }}
+      {/* Horizontal Broadcast Match Strip */}
+      <div
+        style={{
+          display: 'grid',
+          gridAutoFlow: 'column',
+          gridAutoColumns: 'minmax(208px, 1fr)',
+          gap: '10px',
+          overflowX: 'auto',
+          paddingBottom: '4px',
+        }}
+      >
+        {matches.map((m) => {
+          const active = selectedMatch?.id === m.id;
+          return (
+            <button
+              key={m.id}
+              onClick={() => onSelectMatch(m)}
               style={{
-                position: 'absolute',
-                top: '100%',
-                left: 0,
-                right: 0,
-                marginTop: '8px',
-                zIndex: 100,
-                background: '#0D1117',
-                border: '1px solid rgba(0, 255, 135, 0.25)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '8px',
+                padding: '11px 13px',
                 borderRadius: '12px',
-                boxShadow: '0 12px 32px rgba(0,0,0,0.8)',
-                maxHeight: '340px',
-                overflowY: 'auto',
-                padding: '8px'
+                textAlign: 'left',
+                cursor: 'pointer',
+                border: active ? '1px solid var(--ds-emerald)' : '1px solid var(--ds-border)',
+                background: active
+                  ? 'linear-gradient(135deg, rgba(16,232,130,0.12) 0%, rgba(13,19,32,0.95) 100%)'
+                  : 'rgba(19, 28, 46, 0.52)',
+                boxShadow: active ? '0 0 0 1px rgba(16,232,130,0.22)' : 'none',
+                transition: 'all 0.16s ease',
               }}
             >
-              {matches.map((m) => {
-                const isSelected = selectedMatch?.id === m.id;
-                return (
-                  <div
-                    key={m.id}
-                    onClick={() => {
-                      onSelectMatch(m);
-                      setIsOpen(false);
-                    }}
-                    style={{
-                      padding: '10px 14px',
-                      borderRadius: '8px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      cursor: 'pointer',
-                      background: isSelected ? 'rgba(0, 255, 135, 0.12)' : 'transparent',
-                      border: isSelected ? '1px solid rgba(0, 255, 135, 0.3)' : '1px solid transparent',
-                      marginBottom: '4px',
-                      transition: 'all 0.15s ease'
-                    }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', width: '130px' }}>
-                        {m.homeTeam.logo ? <img src={m.homeTeam.logo} style={{ width: 20, height: 20, objectFit: 'contain' }} alt="" /> : null}
-                        <span style={{ fontSize: '13px', fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{m.homeTeam.displayName}</span>
-                      </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '10px' }}>
+                <span style={{ color: 'var(--ds-text-muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                  {m.leagueName || m.league}
+                </span>
+                <span
+                  className="ds-tabular"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '4px',
+                    color: active ? 'var(--ds-emerald)' : 'var(--ds-crimson)',
+                    fontWeight: 700,
+                  }}
+                >
+                  <span className="pulse-live" style={{ width: '6px', height: '6px' }} />
+                  {m.minute}&rsquo;
+                </span>
+              </div>
 
-                      <span style={{ fontSize: '13px', fontWeight: 800, color: 'var(--color-gold)', width: '45px', textAlign: 'center' }}>
-                        {m.homeTeam.score} - {m.awayTeam.score}
-                      </span>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12.5px', fontWeight: 600, color: 'var(--ds-text)', minWidth: 0 }}>
+                    {m.homeTeam.logo ? (
+                      <img src={m.homeTeam.logo} alt="" style={{ width: 16, height: 16, objectFit: 'contain' }} />
+                    ) : (
+                      <span style={{ fontSize: '13px' }}>{m.homeTeam.flagEmoji}</span>
+                    )}
+                    <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {m.homeTeam.abbreviation || m.homeTeam.name}
+                    </span>
+                  </span>
+                  <span className="ds-tabular" style={{ fontSize: '13px', fontWeight: 800, color: 'var(--ds-text)' }}>
+                    {m.homeTeam.score}
+                  </span>
+                </div>
 
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', width: '130px' }}>
-                        {m.awayTeam.logo ? <img src={m.awayTeam.logo} style={{ width: 20, height: 20, objectFit: 'contain' }} alt="" /> : null}
-                        <span style={{ fontSize: '13px', fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{m.awayTeam.displayName}</span>
-                      </div>
-                    </div>
-
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                      <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                        {m.statusState === 'in' ? <span style={{ color: 'var(--color-pink)', fontWeight: 800 }}>LIVE {m.clockDisplay}</span> : m.statusDetail}
-                      </span>
-                      {isSelected && <Check size={16} color="var(--color-green)" />}
-                    </div>
-                  </div>
-                );
-              })}
-            </motion.div>
-          )}
-        </AnimatePresence>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12.5px', fontWeight: 600, color: 'var(--ds-text)', minWidth: 0 }}>
+                    {m.awayTeam.logo ? (
+                      <img src={m.awayTeam.logo} alt="" style={{ width: 16, height: 16, objectFit: 'contain' }} />
+                    ) : (
+                      <span style={{ fontSize: '13px' }}>{m.awayTeam.flagEmoji}</span>
+                    )}
+                    <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {m.awayTeam.abbreviation || m.awayTeam.name}
+                    </span>
+                  </span>
+                  <span className="ds-tabular" style={{ fontSize: '13px', fontWeight: 800, color: 'var(--ds-text)' }}>
+                    {m.awayTeam.score}
+                  </span>
+                </div>
+              </div>
+            </button>
+          );
+        })}
       </div>
     </div>
   );

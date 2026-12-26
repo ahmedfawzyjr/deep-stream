@@ -6,6 +6,7 @@ import 'src/features/predictions/predictions.dart';
 import 'src/features/world_cup/world_cup.dart';
 import 'src/services/api_service.dart';
 import 'src/services/notification_service.dart';
+import 'src/theme/app_theme.dart';
 
 void main() {
   runApp(const DeepKickApp());
@@ -18,11 +19,8 @@ class DeepKickApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'DeepKick',
-      theme: ThemeData.dark().copyWith(
-        scaffoldBackgroundColor: const Color(0xFF070A13),
-        primaryColor: const Color(0xFF00FF87),
-        cardColor: const Color(0xFF121826),
-      ),
+      debugShowCheckedModeBanner: false,
+      theme: buildDeepStreamTheme(),
       home: const DashboardScreen(),
     );
   }
@@ -86,12 +84,28 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
-          'DEEPKICK AI',
-          style: TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF00FF87)),
+        title: Row(
+          children: [
+            Container(
+              width: 8,
+              height: 8,
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                color: DeepStreamColors.emerald,
+              ),
+            ),
+            const SizedBox(width: 10),
+            const Text(
+              'DEEPKICK AI',
+              style: TextStyle(
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.6,
+                fontSize: 17,
+                color: DeepStreamColors.textPrimary,
+              ),
+            ),
+          ],
         ),
-        backgroundColor: const Color(0xFF121826),
-        elevation: 0,
         actions: [
           if (_loading)
             const Padding(
@@ -99,29 +113,66 @@ class _DashboardScreenState extends State<DashboardScreen> {
               child: SizedBox(
                 width: 18,
                 height: 18,
-                child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF00FF87)),
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: DeepStreamColors.emerald,
+                ),
               ),
             )
           else
             IconButton(
-              icon: const Icon(Icons.refresh, color: Color(0xFF00E5FF)),
+              icon: const Icon(Icons.refresh_rounded, color: DeepStreamColors.cyan),
               onPressed: _loadData,
             ),
         ],
       ),
       body: pages[_tabIndex],
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tabIndex,
-        backgroundColor: const Color(0xFF121826),
-        indicatorColor: const Color(0xFF00FF87).withValues(alpha: 0.2),
-        onDestinationSelected: (idx) => setState(() => _tabIndex = idx),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.sports_soccer), label: 'Live'),
-          NavigationDestination(icon: Icon(Icons.analytics), label: 'Forecast'),
-          NavigationDestination(icon: Icon(Icons.emoji_events), label: 'World Cup'),
-          NavigationDestination(icon: Icon(Icons.layers), label: 'AR Pitch'),
-          NavigationDestination(icon: Icon(Icons.notifications), label: 'Alerts'),
-        ],
+      bottomNavigationBar: ListenableBuilder(
+        listenable: _notificationService,
+        builder: (context, _) {
+          final unread = _notificationService.unreadCount;
+          return NavigationBar(
+            selectedIndex: _tabIndex,
+            onDestinationSelected: (idx) => setState(() => _tabIndex = idx),
+            destinations: [
+              const NavigationDestination(
+                icon: Icon(Icons.sports_soccer_outlined),
+                selectedIcon: Icon(Icons.sports_soccer, color: DeepStreamColors.emerald),
+                label: 'Live',
+              ),
+              const NavigationDestination(
+                icon: Icon(Icons.analytics_outlined),
+                selectedIcon: Icon(Icons.analytics, color: DeepStreamColors.emerald),
+                label: 'Forecast',
+              ),
+              const NavigationDestination(
+                icon: Icon(Icons.emoji_events_outlined),
+                selectedIcon: Icon(Icons.emoji_events, color: DeepStreamColors.emerald),
+                label: 'World Cup',
+              ),
+              const NavigationDestination(
+                icon: Icon(Icons.layers_outlined),
+                selectedIcon: Icon(Icons.layers, color: DeepStreamColors.emerald),
+                label: 'AR Pitch',
+              ),
+              NavigationDestination(
+                icon: Badge(
+                  isLabelVisible: unread > 0,
+                  label: Text('$unread'),
+                  backgroundColor: DeepStreamColors.crimson,
+                  child: const Icon(Icons.notifications_outlined),
+                ),
+                selectedIcon: Badge(
+                  isLabelVisible: unread > 0,
+                  label: Text('$unread'),
+                  backgroundColor: DeepStreamColors.crimson,
+                  child: const Icon(Icons.notifications, color: DeepStreamColors.emerald),
+                ),
+                label: 'Alerts',
+              ),
+            ],
+          );
+        },
       ),
     );
   }

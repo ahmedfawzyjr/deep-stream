@@ -1,24 +1,34 @@
-import type { Metadata } from 'next'
-import '../index.css'
+import type { Metadata, Viewport } from 'next';
+import '../index.css';
 
 export const metadata: Metadata = {
-  title: 'DeepKick: AI-Powered Football Prediction & World Cup Analytics',
-  description: 'Premium real-time sports prediction dashboard powered by DeepMind-level architectures.',
-}
+  title: 'DeepStream — Broadcast Football AI & 3D Telemetry Suite',
+  description:
+    'Enterprise real-time football analytics, ONNX inference, 3D stadium spatial telemetry, and tactical AI co-pilot.',
+};
+
+export const viewport: Viewport = {
+  themeColor: '#060911',
+  width: 'device-width',
+  initialScale: 1,
+};
 
 export default function RootLayout({
   children,
 }: {
-  children: React.ReactNode
+  children: React.ReactNode;
 }) {
   return (
     <html lang="en">
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap"
+          rel="stylesheet"
+        />
       </head>
-      <body className="dark-theme">{children}</body>
+      <body className="ds-body">{children}</body>
     </html>
-  )
+  );
 }

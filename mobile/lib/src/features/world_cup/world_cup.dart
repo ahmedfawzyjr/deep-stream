@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../theme/app_theme.dart';
 
 class WorldCupScreen extends StatelessWidget {
   final List<Map<String, dynamic>> standings;
@@ -12,27 +13,70 @@ class WorldCupScreen extends StatelessWidget {
       children: [
         const Text(
           'World Cup 2026 Group Leaders',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 12),
         ...standings.map(
-          (g) => Card(
-            color: const Color(0xFF121826),
+          (g) => Container(
             margin: const EdgeInsets.only(bottom: 10),
-            child: ListTile(
-              leading: CircleAvatar(
-                backgroundColor: const Color(0xFF00FF87).withValues(alpha: 0.2),
-                child: Text(
-                  '${g['group']}',
-                  style: const TextStyle(color: Color(0xFF00FF87), fontWeight: FontWeight.bold),
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: DeepStreamColors.card,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: DeepStreamColors.border),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: DeepStreamColors.emerald.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: DeepStreamColors.emerald.withValues(alpha: 0.35)),
+                  ),
+                  child: Text(
+                    '${g['group']}',
+                    style: const TextStyle(
+                      color: DeepStreamColors.emerald,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 15,
+                    ),
+                  ),
                 ),
-              ),
-              title: Text('${g['leader']}', style: const TextStyle(fontWeight: FontWeight.bold)),
-              subtitle: Text('Goal Difference: ${g['gd']}'),
-              trailing: Text(
-                '${g['points']} pts',
-                style: const TextStyle(color: Color(0xFF00E5FF), fontWeight: FontWeight.w800),
-              ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${g['leader']}',
+                        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+                      ),
+                      Text(
+                        'Goal Difference ${g['gd']}',
+                        style: const TextStyle(fontSize: 12, color: DeepStreamColors.textSecondary),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: DeepStreamColors.cyan.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    '${g['points']} pts',
+                    style: const TextStyle(
+                      color: DeepStreamColors.cyan,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/app_theme.dart';
 
 class LiveScoreWidget extends StatelessWidget {
   final String homeTeam;
@@ -6,6 +7,8 @@ class LiveScoreWidget extends StatelessWidget {
   final int homeScore;
   final int awayScore;
   final int minute;
+  final double homeXg;
+  final double awayXg;
 
   const LiveScoreWidget({
     super.key,
@@ -14,6 +17,8 @@ class LiveScoreWidget extends StatelessWidget {
     required this.homeScore,
     required this.awayScore,
     required this.minute,
+    this.homeXg = 1.84,
+    this.awayXg = 0.96,
   });
 
   @override
@@ -21,57 +26,133 @@ class LiveScoreWidget extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: const Color(0xFF121826),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white12),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: DeepStreamColors.border),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color(0xFF0E1B2A),
+            DeepStreamColors.card,
+            Color(0xFF151228),
+          ],
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.45),
+            blurRadius: 24,
+            offset: const Offset(0, 10),
+          ),
+        ],
       ),
       child: Column(
         children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: const Color(0xFF00FF87).withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Text(
-              "LIVE • $minute'",
-              style: const TextStyle(
-                color: Color(0xFF00FF87),
-                fontWeight: FontWeight.w700,
-                fontSize: 12,
-              ),
-            ),
-          ),
-          const SizedBox(height: 14),
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Expanded(
-                child: Column(
-                  children: [
-                    const Icon(Icons.shield, size: 36, color: Color(0xFF00E5FF)),
-                    const SizedBox(height: 6),
-                    Text(homeTeam, style: const TextStyle(fontWeight: FontWeight.bold)),
-                  ],
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: DeepStreamColors.crimson.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: DeepStreamColors.crimson.withValues(alpha: 0.35)),
                 ),
-              ),
-              Text(
-                '$homeScore - $awayScore',
-                style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w900),
-              ),
-              Expanded(
-                child: Column(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.shield, size: 36, color: Color(0xFF8A2BE2)),
-                    const SizedBox(height: 6),
-                    Text(awayTeam, style: const TextStyle(fontWeight: FontWeight.bold)),
+                    Container(
+                      width: 7,
+                      height: 7,
+                      decoration: const BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: DeepStreamColors.crimson,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      "LIVE • $minute'",
+                      style: const TextStyle(
+                        color: Color(0xFFFDA4AF),
+                        fontWeight: FontWeight.w700,
+                        fontSize: 11,
+                        letterSpacing: 0.6,
+                      ),
+                    ),
                   ],
                 ),
               ),
             ],
           ),
+          const SizedBox(height: 18),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(child: _teamBadge(homeTeam, DeepStreamColors.emerald)),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Column(
+                  children: [
+                    Text(
+                      '$homeScore : $awayScore',
+                      style: const TextStyle(
+                        fontSize: 34,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -1,
+                        color: DeepStreamColors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.05),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(color: DeepStreamColors.border),
+                      ),
+                      child: Text(
+                        'xG ${homeXg.toStringAsFixed(2)} — ${awayXg.toStringAsFixed(2)}',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: DeepStreamColors.amber,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(child: _teamBadge(awayTeam, DeepStreamColors.violet)),
+            ],
+          ),
         ],
       ),
+    );
+  }
+
+  Widget _teamBadge(String name, Color accent) {
+    return Column(
+      children: [
+        Container(
+          width: 48,
+          height: 48,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: accent.withValues(alpha: 0.14),
+            border: Border.all(color: accent.withValues(alpha: 0.45), width: 1.5),
+          ),
+          child: Icon(Icons.shield_rounded, color: accent, size: 24),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          name,
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            fontWeight: FontWeight.w700,
+            fontSize: 13,
+            color: DeepStreamColors.textPrimary,
+          ),
+        ),
+      ],
     );
   }
 }
