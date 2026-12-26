@@ -1,0 +1,17 @@
+[
+  "home_shots",
+  "away_shots",
+  "home_shots_on_target",
+  "away_shots_on_target",
+  "home_pass_accuracy",
+  "away_pass_accuracy",
+  "home_possession_pct",
+  "away_possession_pct",
+  "home_xg",
+  "away_xg",
+  "home_form_last5",
+  "away_form_last5",
+  "home_goals_scored_avg",
+  "away_goals_scored_avg",
+  "head_to_head_home_wins"
+]

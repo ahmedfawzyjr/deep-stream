@@ -29,8 +29,12 @@ __pycache__/
 *.db
 *.sqlite3
 *.onnx
-models/
+!models/match_predictor_v1.onnx
+models/*
 !models/README.md
+!models/match_predictor_v1.onnx
+!models/feature_names.json
+!models/model_metadata.json
 
 # Test & Benchmarks
 coverage.out
