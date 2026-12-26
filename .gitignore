@@ -35,3 +35,6 @@ models/
 # Test & Benchmarks
 coverage.out
 criterion/
+.pytest_cache/
+.dart_tool/
+*.tsbuildinfo

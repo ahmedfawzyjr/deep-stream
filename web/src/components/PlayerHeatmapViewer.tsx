@@ -1,5 +1,6 @@
 "use client";
 
+import { FLASK_API_URL } from '../config/api';
 import React, { useState, useEffect, useRef } from "react";
 
 interface HeatmapData {
@@ -51,7 +52,7 @@ const PlayerHeatmapViewer: React.FC<{
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("http://localhost:5001/api/v1/football-analytics/heatmap", {
+      const res = await fetch(`${FLASK_API_URL}/api/v1/football-analytics/heatmap`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ team_id: team, px_per_meter: 4.0 }),

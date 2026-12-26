@@ -1,29 +1,126 @@
-openapi: 3.0.0
+openapi: 3.0.3
 info:
-  title: DeepKick API
-  version: 1.0.0
+  title: DeepStream / DeepKick Unified Football AI Platform API
+  version: 2.0.0
+  description: OpenAPI specification covering Go Gateway (:8080), Flask AI/ONNX API (:5001), Express Telemetry (:4000), and Django Squad Admin (:8000).
+servers:
+  - url: http://localhost:8080
+    description: Go REST & WebSocket Gateway
+  - url: http://localhost:5001
+    description: Flask AI, CV & ONNX Microservice
+  - url: http://localhost:4000
+    description: Express Telemetry Proxy
+  - url: http://localhost:8000
+    description: Django Squad Admin Portal
 paths:
+  /health:
+    get:
+      summary: Service health probe
+      responses:
+        '200':
+          description: Service healthy
+  /v1/matches:
+    get:
+      summary: List matches from Go Gateway
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, default: 10 }
+        - name: offset
+          in: query
+          schema: { type: integer, default: 0 }
+      responses:
+        '200':
+          description: Array of matches
+  /v1/matches/{id}:
+    get:
+      summary: Get match details and latest prediction
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Match and prediction }
+        '404': { description: Match not found }
+  /v1/matches/{id}/predict:
+    post:
+      summary: Trigger authenticated ONNX prediction via Go Gateway
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '201': { description: Created prediction }
   /v1/match/{id}/predict:
     get:
-      summary: Get pre-match predictions
+      summary: SDK-compatible prediction lookup
       parameters:
         - name: id
           in: path
           required: true
-          schema:
-            type: string
+          schema: { type: string }
       responses:
-        '200':
-          description: Prediction returned successfully
+        '200': { description: Prediction probabilities }
   /v1/player/{id}/form:
     get:
-      summary: Get player form
+      summary: Player recent form telemetry
       parameters:
         - name: id
           in: path
           required: true
-          schema:
-            type: string
+          schema: { type: string }
       responses:
-        '200':
-          description: Player form returned successfully
+        '200': { description: Player form payload }
+  /v1/world-cup/standings:
+    get:
+      summary: World Cup 2026 group standings
+      responses:
+        '200': { description: Group standings }
+  /v1/world-cup/bracket:
+    get:
+      summary: World Cup 2026 knockout bracket
+      responses:
+        '200': { description: Bracket structure }
+  /api/v1/predict:
+    post:
+      summary: Live ONNX match outcome prediction (15 float features)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [features]
+              properties:
+                features:
+                  type: array
+                  items: { type: number }
+                  minItems: 15
+                  maxItems: 15
+      responses:
+        '200': { description: Calibrated home/draw/away probabilities and latency }
+  /api/v1/tensorrt/benchmark:
+    get:
+      summary: Measured ONNX CPU/GPU inference benchmark and hardware providers
+      responses:
+        '200': { description: Benchmark report }
+  /api/v1/telemetry/live:
+    get:
+      summary: Latest cached live match telemetry packet (Express :4000)
+      responses:
+        '200': { description: Telemetry payload }
+  /api/v1/telemetry/ingest:
+    post:
+      summary: Ingest live telemetry packet into Express Redis/SSE bus
+      responses:
+        '201': { description: Ingested }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

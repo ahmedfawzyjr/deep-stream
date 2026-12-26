@@ -1,0 +1,9 @@
+{
+  "name": "@deepstream/deepkick-sdk",
+  "version": "1.0.0",
+  "description": "Official JavaScript SDK for DeepStream / DeepKick Football AI Platform",
+  "main": "index.js",
+  "scripts": {
+    "test": "node --test"
+  }
+}

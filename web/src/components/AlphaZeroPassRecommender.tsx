@@ -1,3 +1,4 @@
+import { FLASK_API_URL } from '../config/api';
 import React, { useState, useEffect } from 'react';
 import { Target, Zap, ArrowRight, Shield, Award } from 'lucide-react';
 
@@ -21,7 +22,7 @@ export const AlphaZeroPassRecommender: React.FC = () => {
 
   const fetchRecommendations = async (holder: string) => {
     try {
-      const res = await fetch('http://localhost:5001/api/v1/tactics/alphazero-pass', {
+      const res = await fetch(`${FLASK_API_URL}/api/v1/tactics/alphazero-pass`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ball_holder: holder })

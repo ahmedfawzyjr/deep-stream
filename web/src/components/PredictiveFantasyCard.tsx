@@ -1,3 +1,4 @@
+import { FLASK_API_URL } from '../config/api';
 import React, { useState, useEffect } from 'react';
 import { Trophy, Award, Send, CheckCircle2, User, Flame } from 'lucide-react';
 
@@ -25,7 +26,7 @@ export const PredictiveFantasyCard: React.FC = () => {
 
   const fetchLeaderboard = async () => {
     try {
-      const res = await fetch('http://localhost:5001/api/v1/fantasy/leaderboard');
+      const res = await fetch(`${FLASK_API_URL}/api/v1/fantasy/leaderboard`);
       if (res.ok) {
         const json = await res.json();
         if (json.leaderboard) {
@@ -49,7 +50,7 @@ export const PredictiveFantasyCard: React.FC = () => {
     const nameToUse = username.trim() || 'Guest_Analyst';
 
     try {
-      const res = await fetch('http://localhost:5001/api/v1/fantasy/predict', {
+      const res = await fetch(`${FLASK_API_URL}/api/v1/fantasy/predict`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

@@ -1,4 +1,3 @@
-import_path_placeholder::ignore;
 use crate::error::InferenceError;
 use crate::metrics::INFERENCE_LATENCY_HISTOGRAM;
 use std::path::Path;
@@ -15,21 +14,24 @@ pub struct InferenceEngine {
 }
 
 impl InferenceEngine {
-    pub fn new<P: AsRef<Path>>(model_path: P, expected_features: usize) -> Result<Self, anyhow::Error> {
+    pub fn new<P: AsRef<Path>>(
+        model_path: P,
+        expected_features: usize,
+    ) -> Result<Self, anyhow::Error> {
         let model = tract_onnx::onnx()
-            // load the model
             .model_for_path(model_path)?
-            // specify input type and shape (batch size dynamic, feature size fixed)
-            .with_input_fact(0, f32::fact(&[1, expected_features]).into())?
-            // optimize the model
+            .with_input_fact(0, f32::fact([1, expected_features]).into())?
             .into_optimized()?
-            // make the model runnable
             .into_runnable()?;
 
         Ok(Self {
             model: Arc::new(model),
             expected_features,
         })
+    }
+
+    pub fn expected_features(&self) -> usize {
+        self.expected_features
     }
 
     pub fn predict(&self, features: &[f32]) -> Result<Probabilities, InferenceError> {
@@ -40,38 +42,69 @@ impl InferenceEngine {
             });
         }
 
+        if features.iter().any(|v| !v.is_finite()) {
+            return Err(InferenceError::ValidationFailed(
+                "All feature values must be finite numbers".to_string(),
+            ));
+        }
+
         let start = Instant::now();
 
-        // Convert slice to tract tensor
-        let tensor = tract_ndarray::Array2::from_shape_vec((1, self.expected_features), features.to_vec())
-            .map_err(|e| InferenceError::InferenceFailed(e.to_string()))?;
-        let tensor = tensor.into_tensor();
+        let tensor =
+            tract_ndarray::Array2::from_shape_vec((1, self.expected_features), features.to_vec())
+                .map_err(|e| InferenceError::InferenceFailed(e.to_string()))?
+                .into_tensor();
 
-        // Run inference
-        let outputs = self.model
+        let outputs = self
+            .model
             .run(tvec!(tensor.into()))
             .map_err(|e| InferenceError::InferenceFailed(e.to_string()))?;
 
-        let latency = start.elapsed().as_secs_f64() * 1000.0;
-        INFERENCE_LATENCY_HISTOGRAM.observe(latency);
+        let latency_ms = start.elapsed().as_secs_f64() * 1000.0;
+        INFERENCE_LATENCY_HISTOGRAM.observe(latency_ms);
 
-        // Parse outputs: ONNX outputs typically contains labels (index 0) and probabilities (index 1)
-        // For XGBoost Classifier, outputs[1] is a list of maps, or a matrix containing float probabilities for [away, draw, home]
-        // Let's parse outputs[1] which is the probabilities matrix/sequence.
-        let output_tensor = &outputs[1];
-        
-        // Let's convert output_tensor to slice or vector
-        let probs: Vec<f32> = match output_tensor.to_array_view::<f32>() {
-            Ok(view) => view.to_owned().into_iter().collect(),
-            Err(e) => {
-                // If it is a map of class probabilities (e.g. sequence of maps)
-                // Let's try parsing it as map
-                return Err(InferenceError::InferenceFailed(format!(
+        // Standard MLP/Softmax ONNX graph outputs probabilities at index 0 ([1, 3]).
+        // TreeEnsembleClassifier graphs output labels at index 0 and probabilities at index 1.
+        let output_tensor = if outputs.len() >= 2 {
+            &outputs[1]
+        } else if !outputs.is_empty() {
+            &outputs[0]
+        } else {
+            return Err(InferenceError::InferenceFailed(
+                "ONNX model returned zero outputs".to_string(),
+            ));
+        };
+
+        let mut probs: Vec<f32> = output_tensor
+            .to_array_view::<f32>()
+            .map_err(|e| {
+                InferenceError::InferenceFailed(format!(
                     "Failed to parse ONNX output probabilities: {:?}",
                     e
-                )));
+                ))
+            })?
+            .iter()
+            .copied()
+            .collect();
+
+        if probs.is_empty() {
+            return Err(InferenceError::InferenceFailed(
+                "ONNX output probabilities vector is empty".to_string(),
+            ));
+        }
+
+        // Clamp negatives and normalize to sum to 1.0 for numerical safety
+        for p in &mut probs {
+            if !p.is_finite() || *p < 0.0 {
+                *p = 0.0;
             }
-        };
+        }
+        let sum: f32 = probs.iter().sum();
+        if sum > 0.0 {
+            for p in &mut probs {
+                *p /= sum;
+            }
+        }
 
         Ok(probs)
     }

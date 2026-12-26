@@ -5,7 +5,7 @@ edition = "2021"
 
 [dependencies]
 tract-onnx = "0.21"
-tonic = { version = "0.11", features = ["tls"] }
+tonic = "0.11"
 tokio = { version = "1", features = ["full"] }
 prost = "0.12"
 prometheus = { version = "0.13", features = ["process"] }
@@ -18,9 +18,9 @@ tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 hyper = { version = "0.14", features = ["full"] }
 lazy_static = "1.4"
 
-
 [build-dependencies]
 tonic-build = "0.11"
+protoc-bin-vendored = "3"
 
 [dev-dependencies]
 criterion = { version = "0.5", features = ["html_reports"] }

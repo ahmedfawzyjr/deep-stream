@@ -1,3 +1,4 @@
+import { FLASK_API_URL } from '../config/api';
 import React, { useState, useEffect } from 'react';
 import { Activity, ShieldAlert, Zap, Flame, Thermometer } from 'lucide-react';
 
@@ -22,7 +23,7 @@ export const FatigueInjuryPredictor: React.FC<{ currentMinute?: number }> = ({ c
 
   const fetchFatigueData = async () => {
     try {
-      const res = await fetch('http://localhost:5001/api/v1/analytics/fatigue-injury', {
+      const res = await fetch(`${FLASK_API_URL}/api/v1/analytics/fatigue-injury`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ minute: currentMinute, temperature })

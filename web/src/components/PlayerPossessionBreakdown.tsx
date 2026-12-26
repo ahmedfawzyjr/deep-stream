@@ -1,5 +1,6 @@
 "use client";
 
+import { FLASK_API_URL } from '../config/api';
 import React, { useState, useEffect } from "react";
 
 interface PlayerEntry {
@@ -33,7 +34,7 @@ const PlayerPossessionBreakdown: React.FC<{
   const fetchBreakdown = async () => {
     setLoading(true);
     try {
-      const res = await fetch("http://localhost:5001/api/v1/possession-analytics/player-breakdown", {
+      const res = await fetch(`${FLASK_API_URL}/api/v1/possession-analytics/player-breakdown`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ home_team: homeTeam, away_team: awayTeam, n_frames: 600 }),
@@ -83,7 +84,7 @@ const PlayerPossessionBreakdown: React.FC<{
 
   const exportCSV = async () => {
     try {
-      const res = await fetch("http://localhost:5001/api/v1/possession-analytics/export-csv", {
+      const res = await fetch(`${FLASK_API_URL}/api/v1/possession-analytics/export-csv`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ home_team: homeTeam, away_team: awayTeam, n_frames: 600 }),

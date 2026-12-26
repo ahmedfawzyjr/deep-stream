@@ -1,3 +1,4 @@
+import { FLASK_API_URL } from '../config/api';
 import React, { useState } from 'react';
 import { FileText, Sparkles, AlertTriangle, ShieldCheck, Download, RefreshCw } from 'lucide-react';
 
@@ -23,7 +24,7 @@ export const OpponentScoutingReport: React.FC = () => {
   const handleGenerateReport = async () => {
     setIsGenerating(true);
     try {
-      const res = await fetch('http://localhost:5001/api/v1/chatbot', {
+      const res = await fetch(`${FLASK_API_URL}/api/v1/chatbot`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ prompt: `Scout report for ${targetTeam}` })

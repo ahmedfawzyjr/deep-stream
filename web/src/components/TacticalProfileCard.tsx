@@ -1,5 +1,6 @@
 "use client";
 
+import { FLASK_API_URL } from '../config/api';
 import React, { useState, useEffect } from "react";
 
 interface TacticalTeam {
@@ -215,7 +216,7 @@ const TacticalProfileCard: React.FC<{
   const fetchTactical = async () => {
     setLoading(true);
     try {
-      const res = await fetch("http://localhost:5001/api/v1/football-analytics/tactical", {
+      const res = await fetch(`${FLASK_API_URL}/api/v1/football-analytics/tactical`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({}),

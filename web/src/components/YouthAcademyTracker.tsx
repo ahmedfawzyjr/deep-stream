@@ -1,3 +1,4 @@
+import { FLASK_API_URL } from '../config/api';
 import React, { useState, useEffect } from 'react';
 import { Award, TrendingUp, User, DollarSign, Sparkles } from 'lucide-react';
 
@@ -39,7 +40,7 @@ export const YouthAcademyTracker: React.FC = () => {
 
   const fetchPrediction = async () => {
     try {
-      const res = await fetch('http://localhost:5001/api/v1/academy/predict-growth', {
+      const res = await fetch(`${FLASK_API_URL}/api/v1/academy/predict-growth`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ player_name: playerName, age, rating })

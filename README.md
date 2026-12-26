@@ -5,7 +5,7 @@
 ![DeepStream Hero Banner](docs/images/deepstream_hero_dashboard.png)
 
 [![API CI](https://github.com/ahmedfawzyjr/Deep-Stream/actions/workflows/api.yml/badge.svg)](https://github.com/ahmedfawzyjr/Deep-Stream/actions)
-[![Inference CI](https://github.com/ahmedfawzyjr/Deep-Stream/actions/workflows/inference.yml/badge.svg)](https://github.com/ahmedfawzyjr/Deep-Stream/actions)
+[![Inference CI](https://github.com/ahmedfawzyjr/Deep-Stream/actions/workflows/ci-rust.yml/badge.svg)](https://github.com/ahmedfawzyjr/Deep-Stream/actions/workflows/ci-rust.yml)
 [![Go Version](https://img.shields.io/github/go-mod/go-version/ahmedfawzyjr/Deep-Stream?filename=api%2Fgo.mod)](https://go.dev/)
 [![Python](https://img.shields.io/badge/Python-3.9%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Rust](https://img.shields.io/badge/Rust-1.75%2B-000000?logo=rust&logoColor=white)](https://www.rust-lang.org/)

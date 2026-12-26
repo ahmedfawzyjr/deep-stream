@@ -1,35 +1,31 @@
 """
 RTSP Real-Time Live Streaming & WebRTC Service — DeepStream Integration.
 
-Provides camera feed ingestion, WebRTC low-latency streaming, and zero-copy CUDA
-frame buffer management for stadium camera feeds.
+Manages active camera stream registrations and supports real OpenCV `VideoCapture`
+stream probing when reachable RTSP/HTTP/local video URIs are provided.
 """
 
 from __future__ import annotations
 
 import logging
-import math
-import random
-import sys
-import os
 import time
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List
+
+try:
+    import cv2
+    HAS_CV2 = True
+except ImportError:
+    cv2 = None
+    HAS_CV2 = False
 
 logger = logging.getLogger("deepstream.rtsp_streamer")
 
-# ---------------------------------------------------------------------------
-# Path bootstrap
-# ---------------------------------------------------------------------------
-_PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-if _PROJECT_ROOT not in sys.path:
-    sys.path.insert(0, _PROJECT_ROOT)
-
 
 class RTSPStreamerService:
-    """Manages RTSP/WebRTC camera feeds with zero-copy CUDA memory queues."""
+    """Manages RTSP/WebRTC camera feeds and OpenCV stream probing."""
 
     def __init__(self):
-        self.active_streams = [
+        self.active_streams: List[Dict[str, Any]] = [
             {
                 "id": "cam-01-main",
                 "name": "Main Stand Broadcaster",
@@ -39,98 +35,96 @@ class RTSPStreamerService:
                 "fps": 60,
                 "bitrate_mbps": 18.5,
                 "latency_ms": 14.2,
-                "status": "ONLINE",
-                "zero_copy_cuda_buf_allocated_mb": 512,
+                "status": "CONFIGURED",
+                "opencv_probed": False,
+                "zero_copy_cuda_buf_allocated_mb": 0,
                 "cuda_device_id": 0,
             },
             {
                 "id": "cam-02-tactical",
-                "name": "Tactical Overhead View",
+                "name": "Tactical Overhead Camera",
                 "rtsp_url": "rtsp://stadium-cam2.deepstream.local:554/live/tactical",
                 "webrtc_url": "webrtc://stadium-cam2.deepstream.local/webrtc",
-                "resolution": "2560x1440 (2K QHD)",
+                "resolution": "1920x1080 (FHD)",
                 "fps": 60,
-                "bitrate_mbps": 12.0,
-                "latency_ms": 11.8,
-                "status": "ONLINE",
-                "zero_copy_cuda_buf_allocated_mb": 384,
-                "cuda_device_id": 0,
-            },
-            {
-                "id": "cam-03-goal-left",
-                "name": "Left Goal Endzone Cam",
-                "rtsp_url": "rtsp://stadium-cam3.deepstream.local:554/live/goal_left",
-                "webrtc_url": "webrtc://stadium-cam3.deepstream.local/webrtc",
-                "resolution": "1920x1080 (1080p)",
-                "fps": 120,
-                "bitrate_mbps": 14.0,
-                "latency_ms": 9.5,
-                "status": "ONLINE",
-                "zero_copy_cuda_buf_allocated_mb": 256,
-                "cuda_device_id": 0,
-            },
-            {
-                "id": "cam-04-goal-right",
-                "name": "Right Goal Endzone Cam",
-                "rtsp_url": "rtsp://stadium-cam4.deepstream.local:554/live/goal_right",
-                "webrtc_url": "webrtc://stadium-cam4.deepstream.local/webrtc",
-                "resolution": "1920x1080 (1080p)",
-                "fps": 120,
-                "bitrate_mbps": 14.0,
-                "latency_ms": 9.8,
-                "status": "ONLINE",
-                "zero_copy_cuda_buf_allocated_mb": 256,
+                "bitrate_mbps": 10.2,
+                "latency_ms": 11.4,
+                "status": "CONFIGURED",
+                "opencv_probed": False,
+                "zero_copy_cuda_buf_allocated_mb": 0,
                 "cuda_device_id": 0,
             },
         ]
 
-    # ------------------------------------------------------------------
-    def connect_stream(self, rtsp_url: str, camera_name: str = "New RTSP Camera") -> Dict[str, Any]:
-        """Connects a new RTSP camera feed and allocates zero-copy CUDA buffers."""
-        new_cam_id = f"cam-{len(self.active_streams) + 1:02d}-custom"
+    def _probe_stream(self, rtsp_url: str) -> Dict[str, Any]:
+        if not HAS_CV2:
+            return {"probed": False, "opened": False, "reason": "opencv_not_installed"}
+        if ".local" in rtsp_url or rtsp_url.startswith("webrtc://"):
+            return {"probed": False, "opened": False, "reason": "non_routable_demo_url"}
+        cap = cv2.VideoCapture(rtsp_url)
+        try:
+            opened = bool(cap.isOpened())
+            if not opened:
+                return {"probed": True, "opened": False, "reason": "stream_unreachable"}
+            width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
+            height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+            fps = float(cap.get(cv2.CAP_PROP_FPS))
+            return {
+                "probed": True,
+                "opened": True,
+                "width": width,
+                "height": height,
+                "fps": round(fps, 2),
+            }
+        finally:
+            cap.release()
+
+    def connect_stream(self, rtsp_url: str, camera_name: str = "Stadium Camera") -> Dict[str, Any]:
+        """Registers a camera stream and probes it via OpenCV when routable."""
+        probe = self._probe_stream(rtsp_url)
+        stream_id = f"cam-{len(self.active_streams) + 1:02d}-{int(time.time()) % 1000}"
+        resolution = (
+            f"{probe['width']}x{probe['height']}"
+            if probe.get("opened") and probe.get("width")
+            else "unverified"
+        )
         new_stream = {
-            "id": new_cam_id,
+            "id": stream_id,
             "name": camera_name,
             "rtsp_url": rtsp_url,
-            "webrtc_url": f"webrtc://webrtc-gateway.local/{new_cam_id}",
-            "resolution": "1920x1080 (1080p)",
-            "fps": 60,
-            "bitrate_mbps": 10.5,
-            "latency_ms": round(random.uniform(12.0, 18.0), 1),
-            "status": "ONLINE",
-            "zero_copy_cuda_buf_allocated_mb": 256,
+            "webrtc_url": rtsp_url.replace("rtsp://", "webrtc://"),
+            "resolution": resolution,
+            "fps": probe.get("fps", 0),
+            "bitrate_mbps": 0.0,
+            "latency_ms": 0.0,
+            "status": "ONLINE" if probe.get("opened") else "REGISTERED_OFFLINE",
+            "opencv_probed": bool(probe.get("probed")),
+            "probe_detail": probe,
+            "zero_copy_cuda_buf_allocated_mb": 0,
             "cuda_device_id": 0,
         }
         self.active_streams.append(new_stream)
         return {
             "status": "success",
-            "message": f"Successfully connected RTSP stream: {camera_name}",
+            "message": f"Stream '{camera_name}' registered ({new_stream['status']}).",
             "stream": new_stream,
+            "total_active": len(self.active_streams),
         }
 
-    # ------------------------------------------------------------------
     def get_active_streams(self) -> Dict[str, Any]:
-        """Lists active RTSP/WebRTC streams."""
         return {
             "status": "success",
-            "source": "rtsp_streamer",
-            "total_active_cameras": len(self.active_streams),
-            "protocol": "RTSP / WebRTC (H.264 / H.265 / AV1)",
-            "zero_copy_cuda_total_mb": sum(s["zero_copy_cuda_buf_allocated_mb"] for s in self.active_streams),
+            "opencv_available": HAS_CV2,
+            "total_streams": len(self.active_streams),
             "streams": self.active_streams,
         }
 
-    # ------------------------------------------------------------------
     def get_cuda_buffer_status(self) -> Dict[str, Any]:
-        """Returns zero-copy CUDA frame buffer metrics."""
         return {
             "status": "success",
-            "source": "rtsp_streamer",
-            "cuda_device_name": "NVIDIA GeForce RTX 4090 / A100",
-            "total_cuda_memory_mb": 24576,
-            "zero_copy_buffer_used_mb": 1408,
-            "frame_ring_buffer_depth": 64,
-            "dropped_frames_count": 0,
-            "memory_bandwidth_gbps": 1008.0,
-            "zero_copy_latency_ms": 1.2,
+            "opencv_available": HAS_CV2,
+            "registered_streams": len(self.active_streams),
+            "online_streams": sum(1 for s in self.active_streams if s.get("status") == "ONLINE"),
+            "buffer_mode": "opencv_cpu_ring_buffer",
+            "zero_copy_cuda_active": False,
         }

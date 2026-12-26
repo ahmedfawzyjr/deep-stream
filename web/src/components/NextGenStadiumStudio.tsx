@@ -1,5 +1,6 @@
 "use client";
 
+import { FLASK_API_URL } from '../config/api';
 import React, { useState, useEffect } from "react";
 
 // RTSP Types
@@ -70,8 +71,8 @@ const NextGenStadiumStudio: React.FC = () => {
   const fetchRTSP = async () => {
     try {
       const [sRes, bRes] = await Promise.all([
-        fetch("http://localhost:5001/api/v1/rtsp/streams"),
-        fetch("http://localhost:5001/api/v1/rtsp/frame-buffer-status"),
+        fetch(`${FLASK_API_URL}/api/v1/rtsp/streams`),
+        fetch(`${FLASK_API_URL}/api/v1/rtsp/frame-buffer-status`),
       ]);
       const [sData, bData] = await Promise.all([sRes.json(), bRes.json()]);
       setRtspStreams(sData.streams || []);
@@ -90,7 +91,7 @@ const NextGenStadiumStudio: React.FC = () => {
   // Fetch Commentary
   const fetchCommentary = async (lang: "ar" | "en" | "fr") => {
     try {
-      const res = await fetch("http://localhost:5001/api/v1/commentary/live-feed", {
+      const res = await fetch(`${FLASK_API_URL}/api/v1/commentary/live-feed`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ language: lang }),
@@ -141,7 +142,7 @@ const NextGenStadiumStudio: React.FC = () => {
   // Fetch TensorRT Benchmarks
   const fetchTensorRT = async () => {
     try {
-      const res = await fetch("http://localhost:5001/api/v1/tensorrt/benchmark");
+      const res = await fetch(`${FLASK_API_URL}/api/v1/tensorrt/benchmark`);
       const data = await res.json();
       setTensorrtData(data.comparisons || []);
     } catch {
@@ -157,7 +158,7 @@ const NextGenStadiumStudio: React.FC = () => {
   const handleTriggerQuantization = async (prec: "FP16" | "INT8") => {
     setQuantizing(true);
     try {
-      await fetch("http://localhost:5001/api/v1/tensorrt/quantize", {
+      await fetch(`${FLASK_API_URL}/api/v1/tensorrt/quantize`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ target_precision: prec }),
@@ -174,7 +175,7 @@ const NextGenStadiumStudio: React.FC = () => {
   // Fetch MultiCam Status
   const fetchMultiCam = async () => {
     try {
-      const res = await fetch("http://localhost:5001/api/v1/multicam/occlusion-status");
+      const res = await fetch(`${FLASK_API_URL}/api/v1/multicam/occlusion-status`);
       const data = await res.json();
       setMulticamStats(data);
     } catch {

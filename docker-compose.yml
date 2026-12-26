@@ -19,7 +19,19 @@ services:
       timeout: 5s
       retries: 5
 
-  # Rust Inference Engine
+  # Cache & PubSub: Redis 7
+  redis:
+    image: redis:7-alpine
+    container_name: deepstream-redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  # Rust ONNX gRPC Inference Engine
   inference:
     build:
       context: ./inference
@@ -29,10 +41,10 @@ services:
       - "50051:50051"
       - "2112:2112"
     environment:
-      - MODEL_PATH=../models/match_predictor_v1.onnx
+      - MODEL_PATH=/models/match_predictor_v1.onnx
       - RUST_LOG=info
     volumes:
-      - ./models:/models
+      - ./models:/models:ro
     depends_on:
       - postgres
     healthcheck:
@@ -41,7 +53,7 @@ services:
       timeout: 5s
       retries: 5
 
-  # Go REST + WebSocket API
+  # Go REST + WebSocket API Gateway
   api:
     build:
       context: ./api
@@ -61,6 +73,67 @@ services:
       inference:
         condition: service_healthy
 
+  # Flask AI, ONNX & Tactical Analysis Service
+  api_flask:
+    build:
+      context: ./api_flask
+      dockerfile: Dockerfile
+    container_name: deepstream-api-flask
+    ports:
+      - "5001:5001"
+    environment:
+      - PORT=5001
+    volumes:
+      - ./models:/models:ro
+
+  # Express.js Telemetry Gateway Proxy (Redis + SSE)
+  api_node:
+    build:
+      context: ./api_node
+      dockerfile: Dockerfile
+    container_name: deepstream-api-node
+    ports:
+      - "4000:4000"
+    environment:
+      - PORT=4000
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  # Django Squad & Tactical Admin Portal
+  admin_django:
+    build:
+      context: ./admin_django
+      dockerfile: Dockerfile
+    container_name: deepstream-admin-django
+    ports:
+      - "8000:8000"
+    environment:
+      - DEBUG=False
+      - DATABASE_URL=postgres://postgres:postgres@postgres:5432/deepstream
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # Next.js 14 Unified Web Dashboard
+  web:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_FLASK_API_URL: http://localhost:5001
+        NEXT_PUBLIC_GO_API_URL: http://localhost:8080
+        NEXT_PUBLIC_NODE_API_URL: http://localhost:4000
+        NEXT_PUBLIC_DJANGO_API_URL: http://localhost:8000
+    container_name: deepstream-web
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+      - api_flask
+      - api_node
+
   # Prometheus: Metrics collection
   prometheus:
     image: prom/prometheus:v2.45.0
@@ -77,54 +150,21 @@ services:
       - api
       - inference
 
-  # Grafana: Metrics visualization dashboard
+  # Grafana: Metrics visualization dashboard (port 3001 avoids Next.js conflict)
   grafana:
     image: grafana/grafana:9.5.2
     container_name: deepstream-grafana
     ports:
-      - "3000:3000"
+      - "3001:3000"
     volumes:
       - ./infrastructure/grafana/provisioning:/etc/grafana/provisioning
-      - grafana_data:/var/lib/grafana
+      - grafana_data:/grafana
     environment:
       - GF_SECURITY_ADMIN_USER=admin
       - GF_SECURITY_ADMIN_PASSWORD=admin
       - GF_USERS_ALLOW_SIGN_UP=false
     depends_on:
       - prometheus
-
-  # Flask GenAI & Tactical Analysis Service
-  api_flask:
-    build:
-      context: ./api_flask
-      dockerfile: Dockerfile
-    container_name: deepstream-api-flask
-    ports:
-      - "5001:5001"
-    environment:
-      - PORT=5001
-
-  # Express.js Telemetry Gateway Proxy
-  api_node:
-    build:
-      context: ./api_node
-      dockerfile: Dockerfile
-    container_name: deepstream-api-node
-    ports:
-      - "4000:4000"
-
-  # Django Squad & Tactical Admin Portal
-  admin_django:
-    build:
-      context: ./admin_django
-      dockerfile: Dockerfile
-    container_name: deepstream-admin-django
-    ports:
-      - "8000:8000"
-    environment:
-      - DEBUG=True
-    depends_on:
-      - postgres
 
 volumes:
   postgres_data:

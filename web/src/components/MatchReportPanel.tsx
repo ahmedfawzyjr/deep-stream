@@ -1,5 +1,6 @@
 "use client";
 
+import { FLASK_API_URL } from '../config/api';
 import React, { useState, useEffect } from "react";
 
 interface MatchReportData {
@@ -119,7 +120,7 @@ const MatchReportPanel: React.FC<{
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("http://localhost:5001/api/v1/football-analytics/match-report", {
+      const res = await fetch(`${FLASK_API_URL}/api/v1/football-analytics/match-report`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ home_team: homeTeam, away_team: awayTeam }),

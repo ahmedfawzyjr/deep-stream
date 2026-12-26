@@ -84,6 +84,12 @@ func main() {
 		r.Get("/matches/{id}", matchHandler.GetByID)
 		r.Get("/ws/matches/{id}/live", hub.ServeWS)
 
+		// Compatibility endpoints consumed by SDKs, k6, and Locust suites
+		r.Get("/match/{id}/predict", matchHandler.PredictCompat)
+		r.Get("/player/{id}/form", matchHandler.PlayerForm)
+		r.Get("/world-cup/standings", matchHandler.WorldCupStandings)
+		r.Get("/world-cup/bracket", matchHandler.WorldCupBracket)
+
 		// Prediction trigger - protected by JWT
 		r.With(middleware.Auth(cfg.JWTSecret)).Post("/matches/{id}/predict", matchHandler.Predict)
 	})

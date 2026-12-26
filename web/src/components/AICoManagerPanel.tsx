@@ -1,3 +1,4 @@
+import { FLASK_API_URL } from '../config/api';
 import React, { useState, useEffect } from 'react';
 import { Bot, UserPlus, AlertTriangle, ShieldCheck, Zap } from 'lucide-react';
 
@@ -26,7 +27,7 @@ export const AICoManagerPanel: React.FC = () => {
 
   const fetchCoManagerAdvice = async (min: number) => {
     try {
-      const res = await fetch(`http://localhost:5001/api/v1/tactics/co-manager?minute=${min}`);
+      const res = await fetch(`${FLASK_API_URL}/api/v1/tactics/co-manager?minute=${min}`);
       if (res.ok) {
         const json = await res.json();
         if (json.co_manager_advice) {

@@ -1,0 +1,9 @@
+name: deepkick_sdk
+description: Official Flutter/Dart SDK for DeepStream / DeepKick Football AI Platform
+version: 1.0.0
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  http: ^1.1.0

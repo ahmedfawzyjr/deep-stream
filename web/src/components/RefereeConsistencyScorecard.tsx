@@ -1,3 +1,4 @@
+import { FLASK_API_URL } from '../config/api';
 import React, { useState, useEffect } from 'react';
 import { Scale, CheckCircle2, XCircle, ShieldAlert, Award, FileText } from 'lucide-react';
 
@@ -39,7 +40,7 @@ export const RefereeConsistencyScorecard: React.FC = () => {
 
   const fetchEval = async (refName: string) => {
     try {
-      const res = await fetch('http://localhost:5001/api/v1/referee/evaluate', {
+      const res = await fetch(`${FLASK_API_URL}/api/v1/referee/evaluate`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ referee_name: refName })

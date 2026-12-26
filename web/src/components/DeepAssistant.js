@@ -1,3 +1,4 @@
+import { FLASK_API_URL } from '../config/api';
 import React, { useState } from 'react';
 
 export default function DeepAssistant({ matchName = 'Argentina vs France' }) {
@@ -17,7 +18,7 @@ export default function DeepAssistant({ matchName = 'Argentina vs France' }) {
     setLoading(true);
 
     try {
-      const res = await fetch('http://localhost:5001/api/v1/chatbot', {
+      const res = await fetch(`${FLASK_API_URL}/api/v1/chatbot`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ prompt: userMsg.text, match_name: matchName }),

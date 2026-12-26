@@ -1,3 +1,4 @@
+import { FLASK_API_URL } from '../config/api';
 import React, { useState } from 'react';
 import { Search, UserCheck, Shield, Award, Activity, Percent } from 'lucide-react';
 
@@ -54,7 +55,7 @@ export const PlayerSimilarityScout: React.FC = () => {
   const fetchSimilarPlayers = async (playerName: string) => {
     setIsLoading(true);
     try {
-      const res = await fetch('http://localhost:5001/api/v1/scouting/similar', {
+      const res = await fetch(`${FLASK_API_URL}/api/v1/scouting/similar`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ player_name: playerName, top_k: 4 })

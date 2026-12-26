@@ -1,3 +1,4 @@
+import { FLASK_API_URL } from '../config/api';
 import React, { useState } from 'react';
 import { RefreshCw, Users, ShieldAlert, ArrowRight, Zap, TrendingUp, TrendingDown } from 'lucide-react';
 
@@ -39,7 +40,7 @@ export const TacticalScenarioSimulator: React.FC<TacticalScenarioSimulatorProps>
     setIsSimulating(true);
 
     try {
-      const res = await fetch('http://localhost:5001/api/v1/tactics/scenario-simulate', {
+      const res = await fetch(`${FLASK_API_URL}/api/v1/tactics/scenario-simulate`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

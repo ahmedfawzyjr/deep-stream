@@ -1,5 +1,6 @@
 "use client";
 
+import { FLASK_API_URL } from '../config/api';
 import React, { useState, useEffect } from "react";
 
 interface PossessionWindow {
@@ -134,7 +135,7 @@ const PossessionLiveDashboard: React.FC<{
     setError(null);
     try {
       const [sumRes, trendRes] = await Promise.all([
-        fetch("http://localhost:5001/api/v1/possession-analytics/summary", {
+        fetch(`${FLASK_API_URL}/api/v1/possession-analytics/summary`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -144,7 +145,7 @@ const PossessionLiveDashboard: React.FC<{
             dist_threshold: distThreshold,
           }),
         }),
-        fetch("http://localhost:5001/api/v1/possession-analytics/trend", {
+        fetch(`${FLASK_API_URL}/api/v1/possession-analytics/trend`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ home_team: homeTeam, away_team: awayTeam, n_frames: 600, window_size: 50 }),

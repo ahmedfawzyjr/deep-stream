@@ -1,3 +1,4 @@
+import { FLASK_API_URL } from '../config/api';
 import React, { useState, useEffect } from 'react';
 import { DollarSign, TrendingUp, TrendingDown, Activity, Sparkles } from 'lucide-react';
 
@@ -22,7 +23,7 @@ export const PlayerStockMarket: React.FC = () => {
 
   const fetchStocks = async () => {
     try {
-      const res = await fetch('http://localhost:5001/api/v1/finance/player-stocks');
+      const res = await fetch(`${FLASK_API_URL}/api/v1/finance/player-stocks`);
       if (res.ok) {
         const json = await res.json();
         if (json.stock_ticker) {

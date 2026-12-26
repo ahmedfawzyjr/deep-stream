@@ -1,10 +1,11 @@
 """
 Django settings for Deep Stream Squad Admin project.
-Demonstrates Django ORM, PostgreSQL configuration, and Bootstrap styling integration.
+Supports PostgreSQL via DATABASE_URL with clean SQLite fallback for local/CI runs.
 """
 
 import os
 from pathlib import Path
+from urllib.parse import urlparse
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -53,12 +54,26 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'squad_admin.wsgi.application'
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+_db_url = os.getenv('DATABASE_URL', '')
+if _db_url.startswith('postgres'):
+    _parsed = urlparse(_db_url)
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.postgresql',
+            'NAME': (_parsed.path or '/deepstream').lstrip('/'),
+            'USER': _parsed.username or 'postgres',
+            'PASSWORD': _parsed.password or 'postgres',
+            'HOST': _parsed.hostname or 'localhost',
+            'PORT': str(_parsed.port or 5432),
+        }
     }
-}
+else:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+        }
+    }
 
 AUTH_PASSWORD_VALIDATORS = [
     {'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'},

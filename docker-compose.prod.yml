@@ -1,7 +1,47 @@
 version: '3.8'
 
 services:
-  # In production, services are typically orchestrated by K8s (GKE), but we keep this configuration for parity.
+  postgres:
+    image: postgres:16-alpine
+    container_name: deepkick-postgres-prod
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: deepstream
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: deepkick-redis-prod
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  inference:
+    build:
+      context: ./inference
+      dockerfile: Dockerfile
+    container_name: deepkick-inference-prod
+    environment:
+      - MODEL_PATH=/models/match_predictor_v1.onnx
+      - REDIS_HOST=redis
+    volumes:
+      - ./models:/models:ro
+    ports:
+      - "50051:50051"
+      - "2112:2112"
+    depends_on:
+      redis:
+        condition: service_healthy
+
   api:
     build:
       context: ./api
@@ -10,25 +50,53 @@ services:
     ports:
       - "8080:8080"
     environment:
-      - DB_HOST=postgres
-      - REDIS_HOST=redis
-      - KAFKA_BROKERS=kafka:29092
+      - DATABASE_URL=postgres://postgres:${POSTGRES_PASSWORD:-postgres}@postgres:5432/deepstream?sslmode=disable
+      - INFERENCE_ADDR=inference:50051
+      - JWT_SECRET=${JWT_SECRET:-change-me-in-production}
+      - PORT=8080
+      - ENV=production
     depends_on:
-      - postgres
-      - redis
-      - kafka
+      postgres:
+        condition: service_healthy
+      inference:
+        condition: service_started
 
-  inference:
+  api_flask:
     build:
-      context: ./inference
+      context: ./api_flask
       dockerfile: Dockerfile
-    container_name: deepkick-inference-prod
+    container_name: deepkick-api-flask-prod
+    ports:
+      - "5001:5001"
+    volumes:
+      - ./models:/models:ro
+
+  api_node:
+    build:
+      context: ./api_node
+      dockerfile: Dockerfile
+    container_name: deepkick-api-node-prod
+    ports:
+      - "4000:4000"
     environment:
-      - KAFKA_BROKERS=kafka:29092
-      - REDIS_HOST=redis
+      - REDIS_URL=redis://redis:6379
     depends_on:
-      - kafka
-      - redis
+      redis:
+        condition: service_healthy
+
+  admin_django:
+    build:
+      context: ./admin_django
+      dockerfile: Dockerfile
+    container_name: deepkick-admin-django-prod
+    ports:
+      - "8000:8000"
+    environment:
+      - DEBUG=False
+      - DATABASE_URL=postgres://postgres:${POSTGRES_PASSWORD:-postgres}@postgres:5432/deepstream
+    depends_on:
+      postgres:
+        condition: service_healthy
 
   web:
     build:
@@ -36,6 +104,11 @@ services:
       dockerfile: Dockerfile
     container_name: deepkick-web-prod
     ports:
-      - "80:80"
+      - "80:3000"
     depends_on:
       - api
+      - api_flask
+      - api_node
+
+volumes:
+  postgres_data:

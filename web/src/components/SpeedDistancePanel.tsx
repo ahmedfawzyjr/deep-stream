@@ -1,5 +1,6 @@
 "use client";
 
+import { FLASK_API_URL } from '../config/api';
 import React, { useState, useEffect, useRef } from "react";
 
 interface PossessionData {
@@ -46,12 +47,12 @@ const SpeedDistancePanel: React.FC<{
     setLoading(true);
     try {
       const [possRes, perfRes] = await Promise.all([
-        fetch("http://localhost:5001/api/v1/football-analytics/possession", {
+        fetch(`${FLASK_API_URL}/api/v1/football-analytics/possession`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({}),
         }),
-        fetch("http://localhost:5001/api/v1/football-analytics/player-performance", {
+        fetch(`${FLASK_API_URL}/api/v1/football-analytics/player-performance`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({}),

@@ -169,3 +169,25 @@ func TestPredict_Success(t *testing.T) {
 	assert.Equal(t, "m1", resp.MatchID)
 	assert.Equal(t, 0.5, resp.HomeWinProb)
 }
+
+func TestCompatRoutes(t *testing.T) {
+	h := handler.NewMatchHandler(nil, nil, nil)
+	r := chi.NewRouter()
+	r.Get("/v1/match/{id}/predict", h.PredictCompat)
+	r.Get("/v1/player/{id}/form", h.PlayerForm)
+	r.Get("/v1/world-cup/standings", h.WorldCupStandings)
+	r.Get("/v1/world-cup/bracket", h.WorldCupBracket)
+
+	cases := []string{
+		"/v1/match/wc_final/predict",
+		"/v1/player/p_10/form",
+		"/v1/world-cup/standings",
+		"/v1/world-cup/bracket",
+	}
+	for _, path := range cases {
+		req := httptest.NewRequest("GET", path, nil)
+		rr := httptest.NewRecorder()
+		r.ServeHTTP(rr, req)
+		assert.Equal(t, http.StatusOK, rr.Code, "path %s should return 200", path)
+	}
+}

@@ -1,5 +1,6 @@
 "use client";
 
+import { FLASK_API_URL } from '../config/api';
 import React, { useState, useEffect, useRef } from "react";
 
 interface Keypoint {
@@ -88,17 +89,17 @@ const YOLO26AnalyticsStudio: React.FC<{
     setLoading(true);
     try {
       const [poseRes, trajRes, sumRes] = await Promise.all([
-        fetch("http://localhost:5001/api/v1/yolo26/pose-analysis", {
+        fetch(`${FLASK_API_URL}/api/v1/yolo26/pose-analysis`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ player_id: selectedPlayer }),
         }),
-        fetch("http://localhost:5001/api/v1/yolo26/ball-trajectory", {
+        fetch(`${FLASK_API_URL}/api/v1/yolo26/ball-trajectory`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ n_points: 40 }),
         }),
-        fetch("http://localhost:5001/api/v1/yolo26/summary", { method: "POST" }),
+        fetch(`${FLASK_API_URL}/api/v1/yolo26/summary`, { method: "POST" }),
       ]);
 
       const [pData, tData, sData] = await Promise.all([poseRes.json(), trajRes.json(), sumRes.json()]);

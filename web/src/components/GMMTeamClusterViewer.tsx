@@ -1,5 +1,6 @@
 "use client";
 
+import { FLASK_API_URL } from '../config/api';
 import React, { useState, useEffect } from "react";
 
 interface ClusteringTeam {
@@ -38,7 +39,7 @@ const GMMTeamClusterViewer: React.FC<{
   const fetchClustering = async () => {
     setLoading(true);
     try {
-      const res = await fetch("http://localhost:5001/api/v1/possession-analytics/clustering", {
+      const res = await fetch(`${FLASK_API_URL}/api/v1/possession-analytics/clustering`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ home_team: homeTeam, away_team: awayTeam }),
